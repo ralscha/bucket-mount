@@ -574,6 +574,7 @@ impl Engine {
             }
         }
         stats.cached_bytes = bytes;
+        stats.cache_budget_bytes = self.config.cache_max_bytes;
         stats.cached_files = count;
         stats.over_budget =
             bytes > self.config.cache_max_bytes || count > self.config.cache_max_files;
@@ -678,6 +679,7 @@ pub struct SyncStats {
     pub errors: usize,
     pub evicted: usize,
     pub cached_bytes: u64,
+    pub cache_budget_bytes: u64,
     pub cached_files: usize,
     pub over_budget: bool,
 }
@@ -708,9 +710,10 @@ impl std::fmt::Display for SyncStats {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "{} cached files, {} MiB; {} pending, {} conflicts, {} errors{}",
+            "{} cached files, {} of {} MiB; {} pending, {} conflicts, {} errors{}",
             self.cached_files,
             self.cached_bytes / 1024 / 1024,
+            self.cache_budget_bytes / 1024 / 1024,
             self.pending,
             self.conflicts,
             self.errors,

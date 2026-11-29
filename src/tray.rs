@@ -168,7 +168,7 @@ mod native {
         },
         UI::{
             Controls::{
-                BST_CHECKED, DRAWITEMSTRUCT, EM_SETLIMITTEXT, EM_SETPASSWORDCHAR,
+                BST_CHECKED, DRAWITEMSTRUCT, EM_SETLIMITTEXT, EM_SETPASSWORDCHAR, EM_SETSEL,
                 ICC_STANDARD_CLASSES, INITCOMMONCONTROLSEX, InitCommonControlsEx,
                 MEASUREITEMSTRUCT, ODT_COMBOBOX, ShowScrollBar,
             },
@@ -196,6 +196,7 @@ mod native {
     const CANCEL: usize = 2;
     const ENDPOINT: i32 = 201;
     const BUCKET: i32 = 202;
+    const COPY_LOCATION: usize = 251;
     const REGION: i32 = 203;
     const PREFIX: i32 = 204;
     const MOUNT_DIR: i32 = 205;
@@ -1202,6 +1203,15 @@ mod native {
                 0,
             );
             design::cue(prefix, "Entire bucket");
+            add(
+                "BUTTON",
+                "Copy bucket and prefix",
+                COPY_LOCATION as i32,
+                WS_TABSTOP | BS_OWNERDRAW as u32,
+                Layout::new((276, 351, 228, 34), Anchor::FirstColumn),
+                Some(0),
+                Kind::Button(Button::Secondary),
+            );
             label(
                 "Files on this PC",
                 0,
@@ -1920,6 +1930,35 @@ mod native {
                         && notification == BN_CLICKED as usize
                     {
                         show_section(hwnd, ui, id - NAV_CONNECTION);
+                    } else if id == COPY_LOCATION && notification == BN_CLICKED as usize {
+                        let bucket = field(hwnd, BUCKET);
+                        let prefix = field(hwnd, PREFIX);
+                        if !bucket.trim().is_empty() {
+                            let location = format!(
+                                "s3://{}/{}",
+                                bucket.trim(),
+                                prefix.trim_start_matches('/')
+                            );
+                            let buffer = CreateWindowExW(
+                                0,
+                                wide("EDIT").as_ptr(),
+                                wide(&location).as_ptr(),
+                                WS_CHILD | ES_READONLY as u32,
+                                0,
+                                0,
+                                0,
+                                0,
+                                hwnd,
+                                null_mut(),
+                                GetModuleHandleW(null()),
+                                null(),
+                            );
+                            if !buffer.is_null() {
+                                SendMessageW(buffer, EM_SETSEL, 0, -1);
+                                SendMessageW(buffer, WM_COPY, 0, 0);
+                                DestroyWindow(buffer);
+                            }
+                        }
                     } else if id == PROFILE as usize && notification == CBN_SELCHANGE as usize {
                         let selected =
                             SendMessageW(GetDlgItem(hwnd, PROFILE), CB_GETCURSEL, 0, 0) as usize;
